@@ -1,0 +1,44 @@
+CREATE TABLE EmployeeEntity (
+    id TEXT NOT NULL PRIMARY KEY,
+    fullName TEXT NOT NULL,
+    email TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    normalizedPhone TEXT NOT NULL,
+    address TEXT NOT NULL,
+    gender TEXT NOT NULL,
+    department TEXT NOT NULL,
+    skills TEXT NOT NULL,
+    employmentType TEXT NOT NULL,
+    isActive INTEGER NOT NULL,
+    joiningDate INTEGER NOT NULL,
+    salary REAL NOT NULL,
+    profileImagePath TEXT,
+    resumePath TEXT,
+    resumeName TEXT,
+    resumeSize INTEGER,
+    createdAt INTEGER NOT NULL
+);
+
+CREATE INDEX employee_email ON EmployeeEntity(email);
+
+selectAll:
+SELECT * FROM EmployeeEntity ORDER BY createdAt DESC;
+
+selectById:
+SELECT * FROM EmployeeEntity WHERE id = ?;
+
+selectEmailsAndPhones:
+SELECT email, normalizedPhone FROM EmployeeEntity;
+
+upsert:
+INSERT OR REPLACE INTO EmployeeEntity(
+    id, fullName, email, phone, normalizedPhone, address, gender, department,
+    skills, employmentType, isActive, joiningDate, salary, profileImagePath,
+    resumePath, resumeName, resumeSize, createdAt
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteById:
+DELETE FROM EmployeeEntity WHERE id = ?;
+
+countAll:
+SELECT count(*) FROM EmployeeEntity;

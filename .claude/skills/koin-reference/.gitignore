@@ -1,0 +1,13 @@
+out/
+build/
+.idea/
+*.iml
+.gradle
+local.properties
+classes/
+.DS_Store
+/build
+/captures
+yarn.lock
+.kotlin/
+**/*/.claude/settings.local.json
