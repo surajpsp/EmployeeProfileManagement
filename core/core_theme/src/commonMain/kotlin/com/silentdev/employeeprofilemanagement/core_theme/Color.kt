@@ -4,46 +4,45 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-private val Indigo = Color(0xFF4F46E5)
-private val IndigoDark = Color(0xFF6366F1)
-private val Teal = Color(0xFF0D9488)
-private val Amber = Color(0xFFF59E0B)
-private val RedError = Color(0xFFDC2626)
+// Design tokens from ui/colors_and_type.css + screens.css (AstroSwara gold).
+private val Gold = Color(0xFFFFC107)        // --accent
+private val GoldFg = Color(0xFF191919)      // --accent-fg
+private val Orange = Color(0xFFFF6F61)      // errors / danger
 
 internal val LightColors = lightColorScheme(
-    primary = Indigo,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFE0E7FF),
-    onPrimaryContainer = Color(0xFF1E1B4B),
-    secondary = Teal,
+    primary = Gold,
+    onPrimary = GoldFg,
+    primaryContainer = Color(0xFFFFF8E7),
+    onPrimaryContainer = Color(0xFF8B6000),
+    secondary = Orange,
     onSecondary = Color.White,
-    tertiary = Amber,
-    background = Color(0xFFF8FAFC),
-    onBackground = Color(0xFF0F172A),
-    surface = Color.White,
-    onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFFEEF2F6),
-    onSurfaceVariant = Color(0xFF475569),
-    outline = Color(0xFFCBD5E1),
-    error = RedError,
+    tertiary = Color(0xFFF2930D),
+    background = Color(0xFFF4F5F2),   // --app-screen
+    onBackground = Color(0xFF15181E), // --app-text
+    surface = Color(0xFFFFFFFF),      // --app-card
+    onSurface = Color(0xFF15181E),
+    surfaceVariant = Color(0xFFF1F2F5), // --app-surface
+    onSurfaceVariant = Color(0xFF565D6D), // --app-text-2
+    outline = Color(0xFFE7E9ED),      // --app-border
+    error = Orange,
     onError = Color.White,
 )
 
 internal val DarkColors = darkColorScheme(
-    primary = IndigoDark,
-    onPrimary = Color(0xFF1E1B4B),
-    primaryContainer = Color(0xFF312E81),
-    onPrimaryContainer = Color(0xFFE0E7FF),
-    secondary = Color(0xFF2DD4BF),
-    onSecondary = Color(0xFF042F2E),
-    tertiary = Amber,
-    background = Color(0xFF0B1120),
-    onBackground = Color(0xFFE2E8F0),
-    surface = Color(0xFF111827),
-    onSurface = Color(0xFFE2E8F0),
-    surfaceVariant = Color(0xFF1F2937),
-    onSurfaceVariant = Color(0xFF94A3B8),
-    outline = Color(0xFF334155),
-    error = Color(0xFFF87171),
-    onError = Color(0xFF450A0A),
+    primary = Gold,
+    onPrimary = GoldFg,
+    primaryContainer = Color(0xFF2A2410),
+    onPrimaryContainer = Gold,
+    secondary = Orange,
+    onSecondary = Color.White,
+    tertiary = Color(0xFFF2930D),
+    background = Color(0xFF0E0F12),   // --app-screen (dark)
+    onBackground = Color(0xFFF3F4F7), // --app-text
+    surface = Color(0xFF181A1F),      // --app-card
+    onSurface = Color(0xFFF3F4F7),
+    surfaceVariant = Color(0xFF23262D), // --app-surface
+    onSurfaceVariant = Color(0xFFA2A8B4), // --app-text-2
+    outline = Color(0xFF2A2E37),      // --app-border
+    error = Orange,
+    onError = Color.White,
 )

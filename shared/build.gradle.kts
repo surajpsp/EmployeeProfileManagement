@@ -39,6 +39,20 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
         }
         commonMain.dependencies {
+            implementation(projects.core.coreUtils)
+            implementation(projects.core.coreTheme)
+            implementation(projects.core.coreUi)
+            implementation(projects.core.coreKoin)
+            implementation(projects.core.coreNavigation)
+            implementation(projects.core.coreDatabase)
+            implementation(projects.core.coreCamera)
+            implementation(projects.feature.employeeform)
+            implementation(projects.feature.employeelist)
+            implementation(projects.feature.employeedetail)
+            implementation(projects.feature.topearners)
+            implementation(projects.feature.deptsummary)
+            implementation(projects.feature.recentlyviewed)
+
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
@@ -47,6 +61,8 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
+            implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.kotlinx.datetime)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
