@@ -15,6 +15,7 @@ import kotlinx.datetime.toLocalDateTime
 internal fun Employee.toEntity(): EmployeeEntity = EmployeeEntity(
     id = id,
     fullName = fullName,
+    title = "",
     email = email,
     phone = phone,
     normalizedPhone = normalizedPhone,

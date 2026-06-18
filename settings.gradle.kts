@@ -31,6 +31,7 @@ dependencyResolutionManagement {
 include(":androidApp")
 include(":shared")
 include(":core:core_utils")
+include(":core:core_resource")
 include(":core:core_theme")
 include(":core:core_ui")
 include(":core:core_koin")

@@ -1,6 +1,7 @@
 CREATE TABLE EmployeeEntity (
     id TEXT NOT NULL PRIMARY KEY,
     fullName TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
     email TEXT NOT NULL,
     phone TEXT NOT NULL,
     normalizedPhone TEXT NOT NULL,
@@ -36,6 +37,14 @@ INSERT OR REPLACE INTO EmployeeEntity(
     skills, employmentType, isActive, joiningDate, salary, profileImagePath,
     resumePath, resumeName, resumeSize, createdAt
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- Includes the title column; used by the seeder so default employees carry job titles.
+seedUpsert:
+INSERT OR REPLACE INTO EmployeeEntity(
+    id, fullName, title, email, phone, normalizedPhone, address, gender, department,
+    skills, employmentType, isActive, joiningDate, salary, profileImagePath,
+    resumePath, resumeName, resumeSize, createdAt
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 deleteById:
 DELETE FROM EmployeeEntity WHERE id = ?;

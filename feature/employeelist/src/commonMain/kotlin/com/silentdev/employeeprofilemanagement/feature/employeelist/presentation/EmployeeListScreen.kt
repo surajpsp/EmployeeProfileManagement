@@ -1,43 +1,59 @@
 package com.silentdev.employeeprofilemanagement.feature.employeelist.presentation
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.silentdev.employeeprofilemanagement.core_theme.AppThemeState
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.Res
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_filter
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_plus
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_search
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_sort
+import com.silentdev.employeeprofilemanagement.core_resource.outfitFamily
+import com.silentdev.employeeprofilemanagement.core_resource.robotoFamily
 import com.silentdev.employeeprofilemanagement.core_utils.initials
 import com.silentdev.employeeprofilemanagement.feature.employeelist.domain.model.Employee
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val Online = Color(0xFF22C55E)
+
 @Composable
 fun EmployeeListScreen(
     onAdd: () -> Unit,
@@ -47,67 +63,276 @@ fun EmployeeListScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val query by viewModel.liveQuery.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
+    val outfit = outfitFamily()
+    val roboto = robotoFamily()
+    val text3 = colors.onSurfaceVariant.copy(alpha = 0.65f)
 
-    Scaffold(
-        containerColor = colors.background,
-        topBar = {
-            TopAppBar(
-                title = { Text("Roster", fontWeight = FontWeight.Bold) },
-                actions = {
+    var recentsCleared by remember { mutableStateOf(false) }
+    val recents = remember(state.employees) { state.employees.take(5) }
+
+    Box(Modifier.fillMaxSize().background(colors.background)) {
+        Column(Modifier.fillMaxSize()) {
+
+            // ---- Header ----
+            Row(
+                Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
                     Text(
-                        if (AppThemeState.isDark) "☀️" else "🌙",
-                        fontSize = 20.sp,
-                        modifier = Modifier.padding(end = 16.dp).clickable { AppThemeState.toggle() },
+                        "Employees",
+                        fontFamily = outfit, fontWeight = FontWeight.Bold, fontSize = 26.sp,
+                        color = colors.onSurface, lineHeight = 28.sp,
                     )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background, titleContentColor = colors.onSurface),
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onAdd, containerColor = colors.primary, contentColor = colors.onPrimary) {
-                Text("+", fontSize = 26.sp)
-            }
-        },
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp)) {
-            OutlinedTextField(
-                value = query, onValueChange = viewModel::onQuery,
-                modifier = Modifier.fillMaxWidth(), singleLine = true,
-                placeholder = { Text("Search name or email") }, shape = RoundedCornerShape(14.dp),
-            )
-            if (state.employees.isEmpty() && !state.loading) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No employees yet — tap + to add", color = colors.onSurfaceVariant)
+                    Text(
+                        "${state.totalCount} people · ${state.activeCount} active",
+                        fontFamily = roboto, fontSize = 12.5.sp, color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 3.dp),
+                    )
                 }
-            } else {
-                LazyColumn(
-                    Modifier.fillMaxSize().padding(top = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconButtonBox(Res.drawable.ic_filter, colors.onSurface, badge = 2)
+                    IconButtonBox(Res.drawable.ic_sort, colors.onSurface)
+                }
+            }
+
+            // ---- Search ----
+            Row(
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.outline, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Image(
+                    painterResource(Res.drawable.ic_search), null,
+                    Modifier.size(19.dp), colorFilter = ColorFilter.tint(text3),
+                )
+                Text(
+                    query.ifBlank { "Search name, email, department" },
+                    fontFamily = roboto, fontSize = 14.sp,
+                    color = if (query.isBlank()) text3 else colors.onSurface,
+                )
+            }
+
+            // ---- Recently viewed ----
+            if (!recentsCleared && recents.isNotEmpty()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    items(state.employees, key = { it.id }) { e ->
-                        EmployeeRow(e, onClick = { onOpenDetail(e.id) })
+                    Text(
+                        "RECENTLY VIEWED",
+                        fontFamily = roboto, fontWeight = FontWeight.Bold, fontSize = 11.sp,
+                        letterSpacing = 0.8.sp, color = text3,
+                    )
+                    Text(
+                        "Clear all",
+                        fontFamily = roboto, fontWeight = FontWeight.Bold, fontSize = 11.sp,
+                        color = colors.primary,
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp))
+                            .clickable { recentsCleared = true }.padding(4.dp),
+                    )
+                }
+                LazyRow(
+                    Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(recents, key = { it.id }) { e ->
+                        Column(
+                            Modifier.width(56.dp).clickable { onOpenDetail(e.id) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            RingAvatar(e)
+                            Text(
+                                e.fullName.substringBefore(' '),
+                                fontFamily = roboto, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp,
+                                color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
+            }
+
+            // ---- List ----
+            LazyColumn(
+                Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(11.dp),
+            ) {
+                items(state.employees, key = { it.id }) { e ->
+                    EmployeeCard(e, outfit, roboto, text3, onClick = { onOpenDetail(e.id) })
+                }
+            }
+        }
+
+        // ---- FAB ----
+        Box(
+            Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 18.dp)
+                .size(58.dp)
+                .shadow(10.dp, RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.primary)
+                .clickable { onAdd() },
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painterResource(Res.drawable.ic_plus), null,
+                Modifier.size(26.dp), colorFilter = ColorFilter.tint(colors.onPrimary),
+            )
+        }
+    }
+}
+
+@Composable
+private fun IconButtonBox(icon: DrawableResource, tint: Color, badge: Int? = null) {
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.size(40.dp)) {
+        Box(
+            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(colors.surface)
+                .border(1.dp, colors.outline, RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painterResource(icon), null,
+                Modifier.size(20.dp), colorFilter = ColorFilter.tint(tint),
+            )
+        }
+        if (badge != null) {
+            Box(
+                Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-5).dp)
+                    .size(18.dp).clip(CircleShape).background(colors.error),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    badge.toString(),
+                    fontFamily = robotoFamily(), fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp, color = Color.White,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun EmployeeRow(e: Employee, onClick: () -> Unit) {
+private fun RingAvatar(e: Employee) {
+    val colors = MaterialTheme.colorScheme
+    val c = avatarColor(e.id)
+    Box(Modifier.size(54.dp).clip(CircleShape).background(c), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(49.dp).clip(CircleShape).background(colors.surface), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(45.dp).clip(CircleShape).background(c), contentAlignment = Alignment.Center) {
+                Text(
+                    e.fullName.initials(),
+                    fontFamily = outfitFamily(), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmployeeCard(
+    e: Employee,
+    outfit: FontFamily,
+    roboto: FontFamily,
+    text3: Color,
+    onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.surface)
-            .clickable { onClick() }.padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxWidth()
+            .shadow(1.dp, RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.surface)
+            .border(1.dp, colors.outline, RoundedCornerShape(18.dp))
+            .clickable { onClick() }
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(13.dp),
     ) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(Color(e.department.colorHex)), contentAlignment = Alignment.Center) {
-            Text(e.fullName.initials(), color = Color.White, fontWeight = FontWeight.Bold)
+        Box(Modifier.size(50.dp)) {
+            Box(
+                Modifier.size(50.dp).clip(CircleShape).background(avatarColor(e.id)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    e.fullName.initials(),
+                    fontFamily = outfit, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White,
+                )
+            }
+            Box(
+                Modifier.align(Alignment.BottomEnd).size(14.dp).clip(CircleShape).background(colors.surface),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(if (e.isActive) Online else text3))
+            }
         }
+
         Column(Modifier.weight(1f)) {
-            Text(e.fullName, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
-            Text("${e.department.label} · ${e.employmentType.label}", fontSize = 12.sp, color = colors.onSurfaceVariant)
+            Text(
+                e.fullName,
+                fontFamily = outfit, fontWeight = FontWeight.SemiBold, fontSize = 15.5.sp,
+                color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                e.title,
+                fontFamily = roboto, fontSize = 12.sp, color = colors.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                DeptBadge(e, roboto)
+                TypeChip(e.employmentType.label, roboto)
+            }
         }
-        if (!e.isActive) Text("Inactive", fontSize = 11.sp, color = colors.error)
+
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                shortINR(e.salary),
+                fontFamily = outfit, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = colors.onSurface,
+            )
+            Text(
+                monthYear(e.joiningDate),
+                fontFamily = roboto, fontSize = 10.5.sp, color = text3,
+            )
+        }
     }
+}
+
+@Composable
+private fun DeptBadge(e: Employee, roboto: FontFamily) {
+    val c = Color(e.department.colorHex)
+    Row(
+        Modifier.clip(RoundedCornerShape(999.dp)).background(c.copy(alpha = 0.13f))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Box(Modifier.size(6.dp).clip(CircleShape).background(c))
+        Text(
+            e.department.label,
+            fontFamily = roboto, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, color = c,
+        )
+    }
+}
+
+@Composable
+private fun TypeChip(label: String, roboto: FontFamily) {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        label,
+        fontFamily = roboto, fontWeight = FontWeight.SemiBold, fontSize = 11.sp,
+        color = colors.onSurfaceVariant,
+        modifier = Modifier.clip(RoundedCornerShape(7.dp)).background(colors.surfaceVariant)
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+    )
 }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Android 12+ shows a mandatory system splash on every cold start.
+        Theme.SplashScreen (core-splashscreen) brands it: gold background + the
+        Roster two-people icon, so it reads as the app logo. It hands off
+        (postSplashScreenTheme) to the branded Compose SplashScreen in App.kt,
+        which shows the full "Roster" splash with animations.
+    -->
+    <style name="Theme.App.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#FFC107</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="android:windowSplashScreenBackground">#FFC107</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.App.Main</item>
+    </style>
+
+    <!-- Post-splash theme. windowBackground = cream matches the Compose splash
+         gradient top so the handoff frame blends. -->
+    <style name="Theme.App.Main" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_window_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

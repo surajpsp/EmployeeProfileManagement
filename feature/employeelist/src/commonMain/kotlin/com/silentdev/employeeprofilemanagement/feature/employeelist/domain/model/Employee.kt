@@ -9,6 +9,7 @@ import kotlinx.datetime.LocalDate
 data class Employee(
     val id: String,
     val fullName: String,
+    val title: String,
     val email: String,
     val phone: String,
     val normalizedPhone: String,

@@ -40,6 +40,7 @@ kotlin {
         }
         commonMain.dependencies {
             implementation(projects.core.coreUtils)
+            implementation(projects.core.coreResource)
             implementation(projects.core.coreTheme)
             implementation(projects.core.coreUi)
             implementation(projects.core.coreKoin)

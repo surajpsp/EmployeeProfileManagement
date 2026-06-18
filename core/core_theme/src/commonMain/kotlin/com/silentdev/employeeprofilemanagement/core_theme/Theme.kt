@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
+import com.silentdev.employeeprofilemanagement.core_resource.rememberAppTypography
 
 private val AppShapes = Shapes(
     small = RoundedCornerShape(8.dp),

@@ -25,6 +25,9 @@ data class EmployeeListUiState(
     val deptFilter: Department? = null,
     val sortBy: SortBy = SortBy.RecentFirst,
     val loading: Boolean = true,
+    // Full-roster counts for the header (unaffected by the search/filter).
+    val totalCount: Int = 0,
+    val activeCount: Int = 0,
 )
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -54,7 +57,15 @@ class EmployeeListViewModel(
                 SortBy.SalaryDesc -> filtered.sortedByDescending { it.salary }
                 SortBy.RecentFirst -> filtered.sortedByDescending { it.createdAt }
             }
-            EmployeeListUiState(sorted, q, dept, sort, loading = false)
+            EmployeeListUiState(
+                employees = sorted,
+                query = q,
+                deptFilter = dept,
+                sortBy = sort,
+                loading = false,
+                totalCount = all.size,
+                activeCount = all.count { it.isActive },
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), EmployeeListUiState())
 
     private val _liveQuery = MutableStateFlow("")

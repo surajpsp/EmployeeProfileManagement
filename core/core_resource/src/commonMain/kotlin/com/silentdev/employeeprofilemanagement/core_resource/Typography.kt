@@ -1,20 +1,20 @@
-package com.silentdev.employeeprofilemanagement.core_theme
+package com.silentdev.employeeprofilemanagement.core_resource
 
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.silentdev.employeeprofilemanagement.core_theme.resources.Res
-import com.silentdev.employeeprofilemanagement.core_theme.resources.outfit_bold
-import com.silentdev.employeeprofilemanagement.core_theme.resources.outfit_extra_bold
-import com.silentdev.employeeprofilemanagement.core_theme.resources.outfit_medium
-import com.silentdev.employeeprofilemanagement.core_theme.resources.outfit_regular
-import com.silentdev.employeeprofilemanagement.core_theme.resources.outfit_semi_bold
-import com.silentdev.employeeprofilemanagement.core_theme.resources.roboto_bold
-import com.silentdev.employeeprofilemanagement.core_theme.resources.roboto_light
-import com.silentdev.employeeprofilemanagement.core_theme.resources.roboto_medium
-import com.silentdev.employeeprofilemanagement.core_theme.resources.roboto_regular
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.Res
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.outfit_bold
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.outfit_extra_bold
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.outfit_medium
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.outfit_regular
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.outfit_semi_bold
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.roboto_bold
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.roboto_light
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.roboto_medium
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.roboto_regular
 import org.jetbrains.compose.resources.Font
 
 /** Display / headings — Outfit (project font from ui/fonts). */

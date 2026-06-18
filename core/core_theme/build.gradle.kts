@@ -15,6 +15,12 @@ kotlin {
         compilerOptions {
             jvmTarget = JvmTarget.JVM_11
         }
+        // Required for the KMP android-library plugin to package this module's
+        // compose resources (fonts/drawables) into the consumable AAR so the app
+        // bundles them. Without this, Res.* assets silently fail to load.
+        androidResources {
+            enable = true
+        }
     }
 
     iosArm64()
@@ -22,6 +28,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(projects.core.coreResource)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
@@ -32,10 +39,4 @@ kotlin {
             implementation(libs.androidx.activity.compose)
         }
     }
-}
-
-compose.resources {
-    publicResClass = true
-    packageOfResClass = "com.silentdev.employeeprofilemanagement.core_theme.resources"
-    generateResClass = always
 }
