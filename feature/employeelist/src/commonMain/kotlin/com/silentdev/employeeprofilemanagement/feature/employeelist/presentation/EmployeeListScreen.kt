@@ -28,6 +28,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,7 +39,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +56,7 @@ import com.silentdev.employeeprofilemanagement.core_resource.generated.resources
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_search
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_sort
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_trash
+import com.silentdev.employeeprofilemanagement.core_camera.loadProfileImage
 import com.silentdev.employeeprofilemanagement.core_resource.outfitFamily
 import com.silentdev.employeeprofilemanagement.core_resource.robotoFamily
 import com.silentdev.employeeprofilemanagement.core_utils.initials
@@ -322,16 +326,28 @@ private fun IconButtonBox(icon: DrawableResource, tint: Color, badge: Int? = nul
 }
 
 @Composable
+private fun rememberAvatarBitmap(path: String?): ImageBitmap? {
+    var bmp by remember(path) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(path) { bmp = path?.let { loadProfileImage(it) } }
+    return bmp
+}
+
+@Composable
 private fun RingAvatar(e: Employee) {
     val colors = MaterialTheme.colorScheme
     val c = avatarColor(e.id)
+    val avatar = rememberAvatarBitmap(e.profileImagePath)
     Box(Modifier.size(54.dp).clip(CircleShape).background(c), contentAlignment = Alignment.Center) {
         Box(Modifier.size(49.dp).clip(CircleShape).background(colors.surface), contentAlignment = Alignment.Center) {
             Box(Modifier.size(45.dp).clip(CircleShape).background(c), contentAlignment = Alignment.Center) {
-                Text(
-                    e.fullName.initials(),
-                    fontFamily = outfitFamily(), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White,
-                )
+                if (avatar != null) {
+                    Image(avatar, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                } else {
+                    Text(
+                        e.fullName.initials(),
+                        fontFamily = outfitFamily(), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White,
+                    )
+                }
             }
         }
     }
@@ -357,15 +373,20 @@ private fun EmployeeCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(13.dp),
     ) {
+        val avatar = rememberAvatarBitmap(e.profileImagePath)
         Box(Modifier.size(50.dp)) {
             Box(
                 Modifier.size(50.dp).clip(CircleShape).background(avatarColor(e.id)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    e.fullName.initials(),
-                    fontFamily = outfit, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White,
-                )
+                if (avatar != null) {
+                    Image(avatar, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                } else {
+                    Text(
+                        e.fullName.initials(),
+                        fontFamily = outfit, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White,
+                    )
+                }
             }
             Box(
                 Modifier.align(Alignment.BottomEnd).size(14.dp).clip(CircleShape).background(colors.surface),

@@ -28,6 +28,7 @@ kotlin {
             implementation(projects.core.coreUi)
             implementation(projects.core.coreTheme)
             implementation(projects.core.coreResource)
+            implementation(projects.core.coreCamera)
             api(projects.core.coreKoin)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

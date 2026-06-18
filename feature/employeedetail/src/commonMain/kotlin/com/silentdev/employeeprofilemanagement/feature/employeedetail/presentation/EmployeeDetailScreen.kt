@@ -27,12 +27,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +55,7 @@ import com.silentdev.employeeprofilemanagement.core_resource.generated.resources
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_mail
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_more
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_phone
+import com.silentdev.employeeprofilemanagement.core_camera.loadProfileImage
 import com.silentdev.employeeprofilemanagement.core_resource.outfitFamily
 import com.silentdev.employeeprofilemanagement.core_resource.robotoFamily
 import com.silentdev.employeeprofilemanagement.core_utils.initials
@@ -135,13 +141,22 @@ private fun DetailContent(e: Employee, onEdit: (String) -> Unit) {
             // ---- Header ----
             Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box {
+                    var avatar by remember(e.profileImagePath) { mutableStateOf<ImageBitmap?>(null) }
+                    LaunchedEffect(e.profileImagePath) {
+                        avatar = e.profileImagePath?.let { loadProfileImage(it) }
+                    }
                     Box(
                         Modifier.size(104.dp)
                             .shadow(14.dp, CircleShape, ambientColor = c, spotColor = c)
                             .clip(CircleShape).background(c),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(e.fullName.initials(), fontFamily = outfit, fontWeight = FontWeight.Bold, fontSize = 38.sp, color = Color.White)
+                        val img = avatar
+                        if (img != null) {
+                            Image(img, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        } else {
+                            Text(e.fullName.initials(), fontFamily = outfit, fontWeight = FontWeight.Bold, fontSize = 38.sp, color = Color.White)
+                        }
                     }
                     Box(
                         Modifier.align(Alignment.BottomEnd).size(22.dp).clip(CircleShape)

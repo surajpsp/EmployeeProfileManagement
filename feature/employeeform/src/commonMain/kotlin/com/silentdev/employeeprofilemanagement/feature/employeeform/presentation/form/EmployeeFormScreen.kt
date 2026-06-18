@@ -68,7 +68,9 @@ import com.silentdev.employeeprofilemanagement.core_camera.CropDialog
 import com.silentdev.employeeprofilemanagement.core_camera.PickedMedia
 import com.silentdev.employeeprofilemanagement.core_camera.ProfilePhotoSheet
 import com.silentdev.employeeprofilemanagement.core_camera.decodeToImageBitmap
+import com.silentdev.employeeprofilemanagement.core_camera.loadProfileImage
 import com.silentdev.employeeprofilemanagement.core_camera.rememberMediaPicker
+import com.silentdev.employeeprofilemanagement.core_camera.saveProfileImage
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.Res
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_back
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_calendar
@@ -113,6 +115,12 @@ fun EmployeeFormScreen(
     var cropBytes by remember { mutableStateOf<ByteArray?>(null) }
     var croppedImage by remember { mutableStateOf<ImageBitmap?>(null) }
 
+    // Edit mode: load the saved profile image so the preview shows the current photo.
+    LaunchedEffect(form.profileImagePath) {
+        val path = form.profileImagePath
+        if (croppedImage == null && path != null) croppedImage = loadProfileImage(path)
+    }
+
     val picker = rememberMediaPicker(
         onMediaPicked = { m: PickedMedia? -> if (m != null) { showPhotoSheet = false; cropBytes = m.bytes } },
         onDocumentPicked = { m: PickedMedia? ->
@@ -135,7 +143,7 @@ fun EmployeeFormScreen(
             onCancel = { cropBytes = null },
             onConfirm = { out ->
                 croppedImage = decodeToImageBitmap(out)
-                viewModel.onProfileImage("photo_cropped.png")
+                viewModel.onProfileImage(saveProfileImage(out))
                 cropBytes = null
             },
         )

@@ -11,7 +11,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-data class TopEarnersUiState(val n: Int = 5, val earners: List<Employee> = emptyList())
+data class TopEarnersUiState(
+    val n: Int = 5,
+    val earners: List<Employee> = emptyList(),
+    val total: Int = 0,
+)
 
 class TopEarnersViewModel(
     observeEmployees: ObserveEmployeesUseCase,
@@ -22,7 +26,7 @@ class TopEarnersViewModel(
 
     val state: StateFlow<TopEarnersUiState> =
         combine(observeEmployees(), n) { all, count ->
-            TopEarnersUiState(count, topEarners(all, count))
+            TopEarnersUiState(count, topEarners(all, count), all.size)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TopEarnersUiState())
 
     fun increment() { n.value = (n.value + 1).coerceAtMost(20) }
