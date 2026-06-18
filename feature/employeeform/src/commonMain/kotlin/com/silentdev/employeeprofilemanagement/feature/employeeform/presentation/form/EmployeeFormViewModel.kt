@@ -12,6 +12,7 @@ import com.silentdev.employeeprofilemanagement.feature.employeeform.domain.model
 import com.silentdev.employeeprofilemanagement.feature.employeeform.domain.model.Skill
 import com.silentdev.employeeprofilemanagement.feature.employeeform.domain.repository.DuplicateIndex
 import com.silentdev.employeeprofilemanagement.feature.employeeform.domain.usecase.GetDuplicateIndexUseCase
+import com.silentdev.employeeprofilemanagement.feature.employeeform.domain.usecase.GetEmployeeUseCase
 import com.silentdev.employeeprofilemanagement.feature.employeeform.domain.usecase.SaveEmployeeUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,12 +31,20 @@ import kotlin.time.ExperimentalTime
 class EmployeeFormViewModel(
     private val saveEmployee: SaveEmployeeUseCase,
     private val getDuplicateIndex: GetDuplicateIndexUseCase,
+    private val getEmployee: GetEmployeeUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(EmployeeFormState())
     val state: StateFlow<EmployeeFormState> = _state.asStateFlow()
 
     private var duplicates: DuplicateIndex = DuplicateIndex.EMPTY
+    // Edit mode: preserve id/createdAt/title that the form has no input for.
+    private var editingId: String? = null
+    private var editingCreatedAt: Long? = null
+    private var editingTitle: String = ""
+    // The employee's own email/phone are exempt from the "already exists" check while editing.
+    private var editingEmail: String = ""
+    private var editingPhone: String = ""
     private val today: LocalDate =
         Instant.fromEpochMilliseconds(nowMillis()).toLocalDateTime(TimeZone.currentSystemDefault()).date
 
@@ -45,6 +54,38 @@ class EmployeeFormViewModel(
             mutate { it }
         }
     }
+
+    /** Load an existing employee into the form (edit mode). No-op for blank id. */
+    fun load(id: String?) {
+        if (id.isNullOrBlank() || editingId == id) return
+        viewModelScope.launch {
+            val e = runCatching { getEmployee(id) }.getOrNull() ?: return@launch
+            editingId = e.id
+            editingCreatedAt = e.createdAt
+            editingTitle = e.title
+            editingEmail = e.email.normalizedEmail()
+            editingPhone = e.normalizedPhone
+            // exclude own email/phone from duplicate checks
+            duplicates = runCatching { getDuplicateIndex(e.id) }.getOrDefault(DuplicateIndex.EMPTY)
+            _state.update { it.copy(isEdit = true, form = validateAll(e.toForm(), touchAll = false), canSubmit = true) }
+        }
+    }
+
+    private fun Employee.toForm(): EmployeeForm = EmployeeForm(
+        fullName = fullName,
+        email = email,
+        phone = phone,
+        address = address,
+        gender = gender,
+        department = department,
+        skills = skills,
+        employmentType = employmentType,
+        isActive = isActive,
+        joiningDate = joiningDate,
+        salary = salary.toLong().toString(),
+        resume = resumeName?.let { ResumeDoc(it, resumeSize ?: 0L) },
+        profileImagePath = profileImagePath,
+    )
 
     fun onFullName(v: String) = mutate { it.copy(fullName = v) }
     fun onEmail(v: String) = mutate { it.copy(email = v) }
@@ -115,11 +156,13 @@ class EmployeeFormViewModel(
     private fun validate(field: FormField, form: EmployeeForm): String? = when (field) {
         FormField.FullName -> Validators.fullName(form.fullName)
         FormField.Email -> Validators.email(form.email)
-            ?: if (duplicates.hasEmail(form.email.normalizedEmail()))
-                "An employee with this email already exists" else null
+            ?: form.email.normalizedEmail().let { e ->
+                if (e != editingEmail && duplicates.hasEmail(e)) "An employee with this email already exists" else null
+            }
         FormField.Phone -> Validators.phone(form.phone)
-            ?: if (duplicates.hasPhone(PhoneNormalizer.normalize(form.phone)))
-                "An employee with this phone already exists" else null
+            ?: PhoneNormalizer.normalize(form.phone).let { p ->
+                if (p != editingPhone && duplicates.hasPhone(p)) "An employee with this phone already exists" else null
+            }
         FormField.Address -> Validators.address(form.address)
         FormField.Gender -> if (form.gender == null) "Gender is required" else null
         FormField.Department -> if (form.department == null) "Department is required" else null
@@ -130,8 +173,9 @@ class EmployeeFormViewModel(
     }
 
     private fun EmployeeForm.toEmployee(): Employee = Employee(
-        id = generateId(),
+        id = editingId ?: generateId(),
         fullName = fullName.trim(),
+        title = editingTitle,
         email = email.normalizedEmail(),
         phone = phone.trim(),
         normalizedPhone = PhoneNormalizer.normalize(phone),
@@ -146,7 +190,7 @@ class EmployeeFormViewModel(
         profileImagePath = profileImagePath,
         resumeName = resume?.name,
         resumeSize = resume?.sizeBytes,
-        createdAt = nowMillis(),
+        createdAt = editingCreatedAt ?: nowMillis(),
     )
 
     private fun nowMillis(): Long = Clock.System.now().toEpochMilliseconds()

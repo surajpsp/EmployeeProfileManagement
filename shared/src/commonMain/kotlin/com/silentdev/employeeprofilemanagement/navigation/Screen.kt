@@ -4,6 +4,9 @@ package com.silentdev.employeeprofilemanagement.navigation
 sealed class Screen(val route: String) {
     data object EmployeeList : Screen("employee_list")
     data object AddEmployee : Screen("employee_form")
+    data object EditEmployee : Screen("employee_form/{id}") {
+        fun createRoute(id: String) = "employee_form/$id"
+    }
     data object EmployeeDetail : Screen("employee_detail/{id}") {
         fun createRoute(id: String) = "employee_detail/$id"
     }

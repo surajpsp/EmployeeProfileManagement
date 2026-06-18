@@ -1,5 +1,6 @@
 package com.silentdev.employeeprofilemanagement.feature.employeeform.presentation.form
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,6 +32,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -39,6 +43,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +54,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -56,8 +64,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.silentdev.employeeprofilemanagement.core_camera.CropDialog
 import com.silentdev.employeeprofilemanagement.core_camera.PickedMedia
+import com.silentdev.employeeprofilemanagement.core_camera.ProfilePhotoSheet
+import com.silentdev.employeeprofilemanagement.core_camera.decodeToImageBitmap
 import com.silentdev.employeeprofilemanagement.core_camera.rememberMediaPicker
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.Res
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_back
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_calendar
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_camera
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_check
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_chevron_down
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_close
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_file
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_users
+import com.silentdev.employeeprofilemanagement.core_resource.outfitFamily
+import com.silentdev.employeeprofilemanagement.core_resource.robotoFamily
+import org.jetbrains.compose.resources.painterResource
 import com.silentdev.employeeprofilemanagement.core_utils.FileConstraints
 import com.silentdev.employeeprofilemanagement.core_utils.initials
 import com.silentdev.employeeprofilemanagement.feature.employeeform.domain.model.Department
@@ -76,16 +99,22 @@ private val Success = Color(0xFF22C55E)
 @Composable
 fun EmployeeFormScreen(
     onNavigateBack: () -> Unit,
+    employeeId: String? = null,
     viewModel: EmployeeFormViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val form = state.form
     val colors = MaterialTheme.colorScheme
 
+    LaunchedEffect(employeeId) { viewModel.load(employeeId) }
     LaunchedEffect(state.submitted) { if (state.submitted) onNavigateBack() }
 
+    var showPhotoSheet by remember { mutableStateOf(false) }
+    var cropBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var croppedImage by remember { mutableStateOf<ImageBitmap?>(null) }
+
     val picker = rememberMediaPicker(
-        onMediaPicked = { m: PickedMedia? -> viewModel.onProfileImage(m?.fileName) },
+        onMediaPicked = { m: PickedMedia? -> if (m != null) { showPhotoSheet = false; cropBytes = m.bytes } },
         onDocumentPicked = { m: PickedMedia? ->
             if (m != null && FileConstraints.isAllowedResume(m.fileName, m.sizeBytes) == null) {
                 viewModel.onResume(m.fileName, m.sizeBytes)
@@ -93,13 +122,45 @@ fun EmployeeFormScreen(
         },
     )
 
+    if (showPhotoSheet && cropBytes == null) {
+        ProfilePhotoSheet(
+            onTakePhoto = { showPhotoSheet = false; picker.captureFromCamera() },
+            onGallery = { showPhotoSheet = false; picker.pickFromGallery() },
+            onDismiss = { showPhotoSheet = false },
+        )
+    }
+    cropBytes?.let { bytes ->
+        CropDialog(
+            bytes = bytes,
+            onCancel = { cropBytes = null },
+            onConfirm = { out ->
+                croppedImage = decodeToImageBitmap(out)
+                viewModel.onProfileImage("photo_cropped.png")
+                cropBytes = null
+            },
+        )
+    }
+
+    CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = robotoFamily())) {
     Scaffold(
         containerColor = colors.background,
         topBar = {
             TopAppBar(
-                title = { Text(if (state.isEdit) "Edit Employee" else "Add Employee", fontWeight = FontWeight.SemiBold) },
+                title = {
+                    Text(
+                        if (state.isEdit) "Edit Employee" else "Add Employee",
+                        fontFamily = outfitFamily(), fontWeight = FontWeight.Bold, fontSize = 19.sp,
+                    )
+                },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) { Text("‹", fontSize = 30.sp, color = colors.onSurface) }
+                    Box(
+                        Modifier.padding(start = 8.dp).size(38.dp).clip(RoundedCornerShape(12.dp))
+                            .background(colors.surface).border(1.dp, colors.outline, RoundedCornerShape(12.dp))
+                            .clickable { onNavigateBack() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(painterResource(Res.drawable.ic_back), null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(colors.onSurface))
+                    }
                 },
                 actions = {
                     Text(
@@ -118,7 +179,7 @@ fun EmployeeFormScreen(
                 .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(17.dp),
         ) {
-            ProfilePicker(name = form.fullName, onPick = { picker.pickFromGallery() })
+            ProfilePicker(name = form.fullName, photo = croppedImage, onPick = { showPhotoSheet = true })
 
             Field(
                 "Full Name", required = true, error = form.errorFor(FormField.FullName),
@@ -199,6 +260,7 @@ fun EmployeeFormScreen(
             Spacer(Modifier.height(8.dp))
         }
     }
+    }
 }
 
 @Composable
@@ -271,7 +333,7 @@ private fun <T> EnumDropdown(value: String?, placeholder: String, options: List<
             Text(value ?: placeholder, fontSize = 14.sp,
                 color = if (value != null) colors.onSurface else colors.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
-            Text("▾", color = colors.onSurfaceVariant, fontSize = 14.sp)
+            Image(painterResource(Res.drawable.ic_chevron_down), null, Modifier.size(18.dp), colorFilter = ColorFilter.tint(colors.onSurfaceVariant))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { opt -> DropdownMenuItem(text = { Text(label(opt)) }, onClick = { onSelect(opt); open = false }) }
@@ -292,8 +354,11 @@ private fun <T> ChipFlow(options: List<T>, label: (T) -> String, selected: Set<T
                     .border(1.dp, if (sel) colors.primary.copy(alpha = 0.5f) else Color.Transparent, RoundedCornerShape(999.dp))
                     .clickable { onToggle(opt) }.padding(horizontal = 12.dp, vertical = 7.dp),
             ) {
-                Text((if (sel) "✓ " else "") + label(opt), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                    color = if (sel) colors.onSurface else colors.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (sel) Image(painterResource(Res.drawable.ic_check), null, Modifier.size(12.dp), colorFilter = ColorFilter.tint(colors.onSurface))
+                    Text(label(opt), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        color = if (sel) colors.onSurface else colors.onSurfaceVariant)
+                }
             }
         }
     }
@@ -311,7 +376,7 @@ private fun DateField(value: String?, onPicked: (LocalDate) -> Unit, isError: Bo
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(value ?: "Select date", fontSize = 14.sp, color = if (value != null) colors.onSurface else colors.onSurfaceVariant)
-        Text("📅", fontSize = 14.sp)
+        Image(painterResource(Res.drawable.ic_calendar), null, Modifier.size(18.dp), colorFilter = ColorFilter.tint(colors.onSurfaceVariant))
     }
     if (show) {
         val pickerState = rememberDatePickerState()
@@ -339,7 +404,7 @@ private fun ResumeRow(name: String?, size: Long?, onPick: () -> Unit, onClear: (
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
         Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x24FF6F61)), contentAlignment = Alignment.Center) {
-            Text("📄", fontSize = 16.sp)
+            Image(painterResource(Res.drawable.ic_file), null, Modifier.size(18.dp), colorFilter = ColorFilter.tint(Color(0xFFFF6F61)))
         }
         Column(Modifier.weight(1f)) {
             Text(name ?: "Attach a document", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
@@ -347,31 +412,39 @@ private fun ResumeRow(name: String?, size: Long?, onPick: () -> Unit, onClear: (
             Text(size?.let { FileConstraints.formatSize(it) } ?: "Optional", fontSize = 11.sp, color = colors.onSurfaceVariant)
         }
         if (name != null) {
-            Box(Modifier.size(30.dp).clip(CircleShape).background(colors.surface).clickable { onClear() }, contentAlignment = Alignment.Center) {
-                Text("✕", fontSize = 13.sp, color = colors.onSurfaceVariant)
+            Box(Modifier.size(30.dp).clip(CircleShape).background(colors.surfaceVariant).clickable { onClear() }, contentAlignment = Alignment.Center) {
+                Image(painterResource(Res.drawable.ic_close), null, Modifier.size(14.dp), colorFilter = ColorFilter.tint(colors.onSurfaceVariant))
             }
         }
     }
 }
 
 @Composable
-private fun ProfilePicker(name: String, onPick: () -> Unit) {
+private fun ProfilePicker(name: String, photo: ImageBitmap?, onPick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
         Box {
-            if (name.isNotBlank()) {
+            if (photo != null) {
+                Image(
+                    bitmap = photo, contentDescription = null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(92.dp).clip(CircleShape).clickable { onPick() },
+                )
+            } else if (name.isNotBlank()) {
                 Box(Modifier.size(92.dp).clip(CircleShape).background(colors.primary).clickable { onPick() }, contentAlignment = Alignment.Center) {
-                    Text(name.initials(), fontSize = 32.sp, fontWeight = FontWeight.Bold, color = colors.onPrimary)
+                    Text(name.initials(), fontFamily = outfitFamily(), fontSize = 32.sp, fontWeight = FontWeight.Bold, color = colors.onPrimary)
                 }
             } else {
-                Box(Modifier.size(92.dp).clip(CircleShape).background(colors.surface)
+                Box(Modifier.size(92.dp).clip(CircleShape).background(colors.surfaceVariant)
                     .border(2.dp, colors.outline, CircleShape).clickable { onPick() }, contentAlignment = Alignment.Center) {
-                    Text("👤", fontSize = 30.sp)
+                    Image(painterResource(Res.drawable.ic_users), null, Modifier.size(34.dp), colorFilter = ColorFilter.tint(colors.onSurfaceVariant))
                 }
             }
-            Box(Modifier.size(32.dp).clip(CircleShape).background(colors.primary).align(Alignment.BottomEnd).clickable { onPick() },
-                contentAlignment = Alignment.Center) {
-                Text("📷", fontSize = 14.sp)
+            Box(
+                Modifier.size(32.dp).clip(CircleShape).background(colors.primary)
+                    .border(3.dp, colors.background, CircleShape).align(Alignment.BottomEnd).clickable { onPick() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(painterResource(Res.drawable.ic_camera), null, Modifier.size(16.dp), colorFilter = ColorFilter.tint(colors.onPrimary))
             }
         }
     }
@@ -381,14 +454,17 @@ private fun ProfilePicker(name: String, onPick: () -> Unit) {
 private fun SubmitBar(state: EmployeeFormState, onSubmit: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val errorCount = state.form.errors.size
-    Column(Modifier.fillMaxWidth().background(colors.surface)) {
+    Column(Modifier.fillMaxWidth().background(colors.surface).navigationBarsPadding().imePadding()) {
         HorizontalDivider(color = colors.outline)
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.submitError?.let { Text(it, fontSize = 11.5.sp, color = colors.error, modifier = Modifier.fillMaxWidth()) }
             if (!state.canSubmit && errorCount > 0) {
-                Text("Resolve $errorCount ${if (errorCount == 1) "error" else "errors"} to continue",
+                Text(
+                    if (errorCount == 1) "Please fill the 1 remaining field to continue"
+                    else "Please fill the $errorCount remaining fields to continue",
                     fontSize = 11.5.sp, color = colors.error, fontWeight = FontWeight.Medium,
-                    modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                    modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                )
             }
             Box(
                 Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(28.dp))
@@ -399,7 +475,7 @@ private fun SubmitBar(state: EmployeeFormState, onSubmit: () -> Unit) {
                 if (state.isSubmitting) {
                     CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = colors.onPrimary)
                 } else {
-                    Text(if (state.isEdit) "Save Changes" else "Add Employee", fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                    Text(if (state.isEdit) "Save Changes" else "Add Employee", fontFamily = outfitFamily(), fontSize = 16.sp, fontWeight = FontWeight.Bold,
                         color = if (state.canSubmit) colors.onPrimary else colors.onSurfaceVariant)
                 }
             }

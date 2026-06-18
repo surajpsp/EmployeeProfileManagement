@@ -11,3 +11,8 @@ class ObserveEmployeesUseCase(private val repository: EmployeeRepository) {
 class DeleteEmployeeUseCase(private val repository: EmployeeRepository) {
     suspend operator fun invoke(id: String) = repository.delete(id)
 }
+
+/** Re-inserts a previously deleted employee (undo). Same id/createdAt → same list slot. */
+class RestoreEmployeeUseCase(private val repository: EmployeeRepository) {
+    suspend operator fun invoke(employee: Employee) = repository.add(employee)
+}

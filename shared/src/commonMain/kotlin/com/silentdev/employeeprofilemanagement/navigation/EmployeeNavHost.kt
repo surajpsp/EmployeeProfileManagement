@@ -26,6 +26,13 @@ fun EmployeeNavHost() {
             EmployeeFormScreen(onNavigateBack = { nav.popBackStack() })
         }
         composable(
+            Screen.EditEmployee.route,
+            arguments = listOf(navArgument("id") { type = NavType.StringType }),
+        ) { entry ->
+            val id = entry.arguments?.read { getStringOrNull("id") }
+            EmployeeFormScreen(onNavigateBack = { nav.popBackStack() }, employeeId = id)
+        }
+        composable(
             Screen.EmployeeDetail.route,
             arguments = listOf(navArgument("id") { type = NavType.StringType }),
         ) { entry ->
@@ -33,7 +40,7 @@ fun EmployeeNavHost() {
             EmployeeDetailScreen(
                 employeeId = id,
                 onNavigateBack = { nav.popBackStack() },
-                onEdit = { nav.navigate(Screen.AddEmployee.route) },
+                onEdit = { eid -> nav.navigate(Screen.EditEmployee.createRoute(eid)) },
             )
         }
         composable(Screen.RecentlyViewed.route) {

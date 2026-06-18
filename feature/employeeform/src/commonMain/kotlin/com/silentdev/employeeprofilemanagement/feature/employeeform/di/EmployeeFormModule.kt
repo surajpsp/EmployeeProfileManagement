@@ -15,5 +15,5 @@ val employeeFormModule: Module = module {
     factory { SaveEmployeeUseCase(get()) }
     factory { GetDuplicateIndexUseCase(get()) }
     factory { GetEmployeeUseCase(get()) }
-    viewModel { EmployeeFormViewModel(get(), get()) }
+    viewModel { EmployeeFormViewModel(get(), get(), get()) }
 }

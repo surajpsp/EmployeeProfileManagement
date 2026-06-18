@@ -33,10 +33,10 @@ SELECT email, normalizedPhone FROM EmployeeEntity;
 
 upsert:
 INSERT OR REPLACE INTO EmployeeEntity(
-    id, fullName, email, phone, normalizedPhone, address, gender, department,
+    id, fullName, title, email, phone, normalizedPhone, address, gender, department,
     skills, employmentType, isActive, joiningDate, salary, profileImagePath,
     resumePath, resumeName, resumeSize, createdAt
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- Includes the title column; used by the seeder so default employees carry job titles.
 seedUpsert:

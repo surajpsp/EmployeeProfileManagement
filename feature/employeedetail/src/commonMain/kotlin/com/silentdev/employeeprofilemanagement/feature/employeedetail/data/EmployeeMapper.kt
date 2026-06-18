@@ -37,6 +37,7 @@ internal fun Employee.toEntity(): EmployeeEntity = EmployeeEntity(
 internal fun EmployeeEntity.toDomain(): Employee = Employee(
     id = id,
     fullName = fullName,
+    title = title,
     email = email,
     phone = phone,
     normalizedPhone = normalizedPhone,

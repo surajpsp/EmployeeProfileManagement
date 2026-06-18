@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,8 +21,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +38,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,10 +47,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.Res
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_close
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_filter
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_plus
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_search
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_sort
+import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_trash
 import com.silentdev.employeeprofilemanagement.core_resource.outfitFamily
 import com.silentdev.employeeprofilemanagement.core_resource.robotoFamily
 import com.silentdev.employeeprofilemanagement.core_utils.initials
@@ -62,6 +71,7 @@ fun EmployeeListScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val query by viewModel.liveQuery.collectAsStateWithLifecycle()
+    val undoTarget by viewModel.undoTarget.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
     val outfit = outfitFamily()
     val roboto = robotoFamily()
@@ -69,6 +79,34 @@ fun EmployeeListScreen(
 
     var recentsCleared by remember { mutableStateOf(false) }
     val recents = remember(state.employees) { state.employees.take(5) }
+
+    var showFilter by remember { mutableStateOf(false) }
+    var showSort by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<Employee?>(null) }
+
+    pendingDelete?.let { target ->
+        DeleteConfirmDialog(
+            name = target.fullName,
+            onCancel = { pendingDelete = null },
+            onConfirm = { viewModel.deleteWithUndo(target); pendingDelete = null },
+        )
+    }
+
+    if (showFilter) {
+        FilterSheet(
+            allEmployees = state.allEmployees,
+            current = state.filter,
+            onApply = { viewModel.onApplyFilter(it); showFilter = false },
+            onDismiss = { showFilter = false },
+        )
+    }
+    if (showSort) {
+        SortSheet(
+            current = state.sortBy,
+            onApply = { viewModel.onSort(it); showSort = false },
+            onDismiss = { showSort = false },
+        )
+    }
 
     Box(Modifier.fillMaxSize().background(colors.background)) {
         Column(Modifier.fillMaxSize()) {
@@ -91,8 +129,12 @@ fun EmployeeListScreen(
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconButtonBox(Res.drawable.ic_filter, colors.onSurface, badge = 2)
-                    IconButtonBox(Res.drawable.ic_sort, colors.onSurface)
+                    IconButtonBox(
+                        Res.drawable.ic_filter, colors.onSurface,
+                        badge = state.filter.activeGroups.takeIf { it > 0 },
+                        onClick = { showFilter = true },
+                    )
+                    IconButtonBox(Res.drawable.ic_sort, colors.onSurface, onClick = { showSort = true })
                 }
             }
 
@@ -111,11 +153,29 @@ fun EmployeeListScreen(
                     painterResource(Res.drawable.ic_search), null,
                     Modifier.size(19.dp), colorFilter = ColorFilter.tint(text3),
                 )
-                Text(
-                    query.ifBlank { "Search name, email, department" },
-                    fontFamily = roboto, fontSize = 14.sp,
-                    color = if (query.isBlank()) text3 else colors.onSurface,
-                )
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) {
+                        Text(
+                            "Search name, email, department",
+                            fontFamily = roboto, fontSize = 14.sp, color = text3,
+                        )
+                    }
+                    BasicTextField(
+                        value = query,
+                        onValueChange = viewModel::onQuery,
+                        singleLine = true,
+                        textStyle = TextStyle(fontFamily = roboto, fontSize = 14.sp, color = colors.onSurface),
+                        cursorBrush = SolidColor(colors.primary),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (query.isNotEmpty()) {
+                    Image(
+                        painterResource(Res.drawable.ic_close), null,
+                        Modifier.size(16.dp).clickable { viewModel.onQuery("") },
+                        colorFilter = ColorFilter.tint(text3),
+                    )
+                }
             }
 
             // ---- Recently viewed ----
@@ -167,7 +227,9 @@ fun EmployeeListScreen(
                 verticalArrangement = Arrangement.spacedBy(11.dp),
             ) {
                 items(state.employees, key = { it.id }) { e ->
-                    EmployeeCard(e, outfit, roboto, text3, onClick = { onOpenDetail(e.id) })
+                    SwipeToDeleteCard(onRequestDelete = { pendingDelete = e }) {
+                        EmployeeCard(e, outfit, roboto, text3, onClick = { onOpenDetail(e.id) })
+                    }
                 }
             }
         }
@@ -187,16 +249,55 @@ fun EmployeeListScreen(
                 Modifier.size(26.dp), colorFilter = ColorFilter.tint(colors.onPrimary),
             )
         }
+
+        // ---- Undo snackbar ----
+        undoTarget?.let { deleted ->
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            ) {
+                UndoSnackbar(name = deleted.fullName, onUndo = { viewModel.undoDelete() })
+            }
+        }
     }
 }
 
+/** Swipe-left a card to request deletion (a confirm dialog follows). */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun IconButtonBox(icon: DrawableResource, tint: Color, badge: Int? = null) {
+private fun SwipeToDeleteCard(onRequestDelete: () -> Unit, content: @Composable () -> Unit) {
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            // Don't actually dismiss — show the confirm dialog and snap the card back.
+            if (value == SwipeToDismissBoxValue.EndToStart) onRequestDelete()
+            false
+        },
+    )
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            Box(
+                Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).background(Color(0xFFFF6F61))
+                    .padding(end = 24.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Image(
+                    painterResource(Res.drawable.ic_trash), null,
+                    Modifier.size(22.dp), colorFilter = ColorFilter.tint(Color.White),
+                )
+            }
+        },
+    ) { content() }
+}
+
+@Composable
+private fun IconButtonBox(icon: DrawableResource, tint: Color, badge: Int? = null, onClick: () -> Unit = {}) {
     val colors = MaterialTheme.colorScheme
     Box(Modifier.size(40.dp)) {
         Box(
             Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(colors.surface)
-                .border(1.dp, colors.outline, RoundedCornerShape(12.dp)),
+                .border(1.dp, colors.outline, RoundedCornerShape(12.dp))
+                .clickable { onClick() },
             contentAlignment = Alignment.Center,
         ) {
             Image(

@@ -30,6 +30,7 @@ class EmployeeRepositoryImpl(
         queries.upsert(
             id = e.id,
             fullName = e.fullName,
+            title = e.title,
             email = e.email,
             phone = e.phone,
             normalizedPhone = e.normalizedPhone,
