@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.silentdev.employeeprofilemanagement.core_theme.AppThemeState
 import com.silentdev.employeeprofilemanagement.core_utils.initials
 import com.silentdev.employeeprofilemanagement.feature.employeelist.domain.model.Employee
 import org.koin.compose.viewmodel.koinViewModel
@@ -52,6 +53,13 @@ fun EmployeeListScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Roster", fontWeight = FontWeight.Bold) },
+                actions = {
+                    Text(
+                        if (AppThemeState.isDark) "☀️" else "🌙",
+                        fontSize = 20.sp,
+                        modifier = Modifier.padding(end = 16.dp).clickable { AppThemeState.toggle() },
+                    )
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background, titleContentColor = colors.onSurface),
             )
         },

@@ -26,6 +26,16 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.ui)
+            implementation(libs.compose.components.resources)
+        }
+        androidMain.dependencies {
+            implementation(libs.androidx.activity.compose)
         }
     }
+}
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.silentdev.employeeprofilemanagement.core_theme.resources"
+    generateResClass = always
 }

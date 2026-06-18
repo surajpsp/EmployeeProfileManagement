@@ -7,7 +7,10 @@ import org.koin.dsl.module
 expect val platformDatabaseModule: Module
 
 val databaseModule: Module = module {
-    single { AppDatabase(get<DatabaseDriverFactory>().createDriver()) }
+    single {
+        AppDatabase(get<DatabaseDriverFactory>().createDriver())
+            .also { EmployeeSeeder.seedIfEmpty(it) }
+    }
 }
 
 val coreDatabaseModules: List<Module>
