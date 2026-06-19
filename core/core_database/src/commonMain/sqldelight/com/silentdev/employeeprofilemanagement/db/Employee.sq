@@ -49,5 +49,8 @@ INSERT OR REPLACE INTO EmployeeEntity(
 deleteById:
 DELETE FROM EmployeeEntity WHERE id = ?;
 
+deleteAll:
+DELETE FROM EmployeeEntity;
+
 countAll:
 SELECT count(*) FROM EmployeeEntity;

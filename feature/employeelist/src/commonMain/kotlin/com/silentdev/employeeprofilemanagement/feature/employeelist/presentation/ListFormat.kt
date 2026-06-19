@@ -1,6 +1,7 @@
 package com.silentdev.employeeprofilemanagement.feature.employeelist.presentation
 
 import androidx.compose.ui.graphics.Color
+import com.silentdev.employeeprofilemanagement.core_theme.CurrencyState
 import kotlinx.datetime.LocalDate
 
 /**
@@ -19,11 +20,14 @@ fun avatarColor(id: String): Color {
     return AVATAR_PALETTE[idx.mod(AVATAR_PALETTE.size)]
 }
 
-/** Short Indian-rupee amount: 34L, 29.5L, 1.2 Cr (mirrors ui/data.jsx `shortINR`). */
-fun shortINR(n: Double): String = when {
-    n >= 10_000_000 -> "₹" + trimZeros((n / 10_000_000), 2) + " Cr"
-    n >= 100_000 -> "₹" + trimZeros((n / 100_000), 1) + "L"
-    else -> "₹" + n.toLong().toString()
+/** Short Indian-grouped amount: 34L, 29.5L, 1.2 Cr (mirrors ui/data.jsx `shortINR`). */
+fun shortINR(n: Double): String {
+    val s = CurrencyState.symbol
+    return when {
+        n >= 10_000_000 -> s + trimZeros((n / 10_000_000), 2) + " Cr"
+        n >= 100_000 -> s + trimZeros((n / 100_000), 1) + "L"
+        else -> s + n.toLong().toString()
+    }
 }
 
 private fun trimZeros(value: Double, decimals: Int): String {

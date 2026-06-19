@@ -192,11 +192,14 @@ private fun StepperBtn(icon: DrawableResource, bg: Color, tint: Color, onClick: 
     }
 }
 
-/** Short Indian-rupee amount: 34L, 29.5L, 1.2 Cr. */
-private fun shortINR(n: Double): String = when {
-    n >= 10_000_000 -> "₹" + trimZeros(n / 10_000_000, 2) + " Cr"
-    n >= 100_000 -> "₹" + trimZeros(n / 100_000, 1) + "L"
-    else -> "₹" + n.toLong().toString()
+/** Short Indian-grouped amount: 34L, 29.5L, 1.2 Cr (symbol per CurrencyState). */
+private fun shortINR(n: Double): String {
+    val s = com.silentdev.employeeprofilemanagement.core_theme.CurrencyState.symbol
+    return when {
+        n >= 10_000_000 -> s + trimZeros(n / 10_000_000, 2) + " Cr"
+        n >= 100_000 -> s + trimZeros(n / 100_000, 1) + "L"
+        else -> s + n.toLong().toString()
+    }
 }
 
 private fun trimZeros(value: Double, decimals: Int): String {

@@ -58,6 +58,7 @@ import com.silentdev.employeeprofilemanagement.core_resource.generated.resources
 import com.silentdev.employeeprofilemanagement.core_camera.loadProfileImage
 import com.silentdev.employeeprofilemanagement.core_resource.outfitFamily
 import com.silentdev.employeeprofilemanagement.core_resource.robotoFamily
+import com.silentdev.employeeprofilemanagement.core_theme.CurrencyState
 import com.silentdev.employeeprofilemanagement.core_utils.initials
 import com.silentdev.employeeprofilemanagement.feature.employeedetail.domain.model.Employee
 import org.jetbrains.compose.resources.DrawableResource
@@ -81,14 +82,15 @@ private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Au
 private fun fmtDate(d: kotlinx.datetime.LocalDate) =
     "${d.dayOfMonth.toString().padStart(2, '0')} ${MONTHS[d.monthNumber - 1]} ${d.year}"
 
-/** Indian-grouped rupee: 3400000 -> ₹34,00,000 */
+/** Indian-grouped amount: 3400000 -> ₹34,00,000 (symbol per CurrencyState). */
 private fun formatINR(n: Double): String {
+    val sym = CurrencyState.symbol
     val s = n.toLong().toString()
-    if (s.length <= 3) return "₹$s"
+    if (s.length <= 3) return "$sym$s"
     val last3 = s.takeLast(3)
     val rest = s.dropLast(3)
     val grouped = rest.reversed().chunked(2).joinToString(",").reversed()
-    return "₹$grouped,$last3"
+    return "$sym$grouped,$last3"
 }
 
 @Composable

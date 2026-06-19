@@ -9,12 +9,15 @@ import com.silentdev.employeeprofilemanagement.feature.employeeform.di.employeeF
 import com.silentdev.employeeprofilemanagement.feature.employeelist.di.employeeListModule
 import com.silentdev.employeeprofilemanagement.feature.recentlyviewed.di.recentlyViewedModule
 import com.silentdev.employeeprofilemanagement.feature.topearners.di.topEarnersModule
+import com.silentdev.employeeprofilemanagement.SettingsViewModel
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 /** App-wide singletons shared across features. */
 val coreModule: Module = module {
     single<AppDispatchers> { DefaultAppDispatchers() }
+    viewModel { SettingsViewModel(get(), get()) }
 }
 
 /** All Koin modules: core + shared data + every feature + platform DB modules. */

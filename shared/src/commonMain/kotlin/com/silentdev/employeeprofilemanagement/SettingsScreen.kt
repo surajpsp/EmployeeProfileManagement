@@ -32,8 +32,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.Res
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_chart
 import com.silentdev.employeeprofilemanagement.core_resource.generated.resources.ic_chevron_right
@@ -48,19 +52,37 @@ import com.silentdev.employeeprofilemanagement.core_resource.generated.resources
 import com.silentdev.employeeprofilemanagement.core_resource.outfitFamily
 import com.silentdev.employeeprofilemanagement.core_resource.robotoFamily
 import com.silentdev.employeeprofilemanagement.core_theme.AppThemeState
+import com.silentdev.employeeprofilemanagement.core_theme.Currency
+import com.silentdev.employeeprofilemanagement.core_theme.CurrencyState
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import org.koin.compose.viewmodel.koinViewModel
 
 private val Danger = Color(0xFFFF6F61)
 
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(viewModel: SettingsViewModel = koinViewModel()) {
     val colors = MaterialTheme.colorScheme
     val outfit = outfitFamily()
     val roboto = robotoFamily()
     val text3 = colors.onSurfaceVariant.copy(alpha = 0.65f)
 
     var topN by remember { mutableStateOf(5) }
+    val employees by viewModel.employees.collectAsStateWithLifecycle()
+    val exportPdf = rememberPdfExporter()
+    var showCurrency by remember { mutableStateOf(false) }
+    var showClearConfirm by remember { mutableStateOf(false) }
+
+    if (showCurrency) {
+        CurrencyDialog(current = CurrencyState.current, onPick = { viewModel.setCurrency(it); showCurrency = false }, onDismiss = { showCurrency = false })
+    }
+    if (showClearConfirm) {
+        ClearDataDialog(
+            count = employees.size,
+            onConfirm = { viewModel.clearAll(); showClearConfirm = false },
+            onCancel = { showClearConfirm = false },
+        )
+    }
 
     Column(
         Modifier.fillMaxSize().background(colors.background)
@@ -101,9 +123,9 @@ fun SettingsScreen() {
             RowDivider(colors.outline)
             SettingRow(
                 icon = Res.drawable.ic_chart, label = "Currency", sub = "Salary display",
-                roboto = roboto, text3 = text3,
+                roboto = roboto, text3 = text3, onClick = { showCurrency = true },
                 right = {
-                    Text("₹ INR", fontFamily = roboto, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = colors.onSurfaceVariant)
+                    Text("${CurrencyState.symbol} ${CurrencyState.current.code}", fontFamily = roboto, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = colors.onSurfaceVariant)
                 },
             )
             RowDivider(colors.outline)
@@ -120,14 +142,16 @@ fun SettingsScreen() {
         SectionLabel("DATA", text3)
         SettingsCard {
             SettingRow(
-                icon = Res.drawable.ic_share, label = "Export employees", sub = "PDF or CSV",
+                icon = Res.drawable.ic_share, label = "Export employees", sub = "Share as PDF",
                 roboto = roboto, text3 = text3,
+                onClick = { if (employees.isNotEmpty()) exportPdf(employees) },
                 right = { ChevronRight(text3) },
             )
             RowDivider(colors.outline)
             SettingRow(
                 icon = Res.drawable.ic_trash, label = "Clear all data", sub = "Wipe local database",
                 roboto = roboto, text3 = text3, danger = true,
+                onClick = { showClearConfirm = true },
                 right = { ChevronRight(Danger) },
             )
         }
@@ -176,6 +200,7 @@ private fun SettingRow(
     roboto: androidx.compose.ui.text.font.FontFamily,
     text3: Color,
     danger: Boolean = false,
+    onClick: (() -> Unit)? = null,
     right: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -183,7 +208,9 @@ private fun SettingRow(
     val iconTileBg = if (danger) Danger.copy(alpha = 0.13f) else colors.surfaceVariant
     val iconTint = if (danger) Danger else colors.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
+        Modifier.fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+            .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(13.dp),
     ) {
@@ -251,6 +278,66 @@ private fun Stepper(
             contentAlignment = Alignment.Center,
         ) {
             Image(painterResource(Res.drawable.ic_plus), null, Modifier.size(15.dp), colorFilter = ColorFilter.tint(colors.onPrimary))
+        }
+    }
+}
+
+@Composable
+private fun CurrencyDialog(current: Currency, onPick: (Currency) -> Unit, onDismiss: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            Modifier.fillMaxWidth(0.86f).clip(RoundedCornerShape(22.dp)).background(colors.surface).padding(vertical = 18.dp),
+        ) {
+            Text("Display currency", fontFamily = outfitFamily(), fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                color = colors.onSurface, modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 10.dp))
+            Currency.entries.forEach { c ->
+                val on = c == current
+                Row(
+                    Modifier.fillMaxWidth()
+                        .background(if (on) colors.primary.copy(alpha = 0.16f) else Color.Transparent)
+                        .clickable { onPick(c) }.padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("${c.symbol}  ${c.code}", fontFamily = robotoFamily(),
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, fontSize = 15.sp,
+                        color = colors.onSurface, modifier = Modifier.weight(1f))
+                    if (on) Box(Modifier.size(10.dp).clip(CircleShape).background(colors.primary))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClearDataDialog(count: Int, onConfirm: () -> Unit, onCancel: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Dialog(onDismissRequest = onCancel) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(colors.surface).padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.size(60.dp).clip(CircleShape).background(Danger.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                Image(painterResource(Res.drawable.ic_trash), null, Modifier.size(26.dp), colorFilter = ColorFilter.tint(Danger))
+            }
+            Text("Clear all data?", fontFamily = outfitFamily(), fontWeight = FontWeight.Bold, fontSize = 19.sp,
+                color = colors.onSurface, modifier = Modifier.padding(top = 16.dp))
+            Text(
+                "This permanently removes all $count employees from this device. The default sample employees return when you reopen the app.",
+                fontFamily = robotoFamily(), fontSize = 13.5.sp, color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center, lineHeight = 20.sp, modifier = Modifier.padding(top = 8.dp, bottom = 22.dp),
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                Box(
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(28.dp))
+                        .border(1.5.dp, colors.outline, RoundedCornerShape(28.dp)).clickable { onCancel() },
+                    contentAlignment = Alignment.Center,
+                ) { Text("Cancel", fontFamily = outfitFamily(), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.onSurface) }
+                Box(
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(28.dp)).background(Danger).clickable { onConfirm() },
+                    contentAlignment = Alignment.Center,
+                ) { Text("Clear", fontFamily = outfitFamily(), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color.White) }
+            }
         }
     }
 }
