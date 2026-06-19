@@ -114,6 +114,7 @@ fun EmployeeFormScreen(
     var showPhotoSheet by remember { mutableStateOf(false) }
     var cropBytes by remember { mutableStateOf<ByteArray?>(null) }
     var croppedImage by remember { mutableStateOf<ImageBitmap?>(null) }
+    var resumeError by remember { mutableStateOf<String?>(null) }
 
     // Edit mode: load the saved profile image so the preview shows the current photo.
     LaunchedEffect(form.profileImagePath) {
@@ -124,8 +125,14 @@ fun EmployeeFormScreen(
     val picker = rememberMediaPicker(
         onMediaPicked = { m: PickedMedia? -> if (m != null) { showPhotoSheet = false; cropBytes = m.bytes } },
         onDocumentPicked = { m: PickedMedia? ->
-            if (m != null && FileConstraints.isAllowedResume(m.fileName, m.sizeBytes) == null) {
-                viewModel.onResume(m.fileName, m.sizeBytes)
+            if (m != null) {
+                val err = FileConstraints.isAllowedResume(m.fileName, m.sizeBytes)
+                if (err == null) {
+                    resumeError = null
+                    viewModel.onResume(m.fileName, m.sizeBytes)
+                } else {
+                    resumeError = err
+                }
             }
         },
     )
@@ -261,8 +268,12 @@ fun EmployeeFormScreen(
                 }
             }
 
-            Field("Resume / Document", hint = "PDF, DOC, DOCX · max 5 MB") {
-                ResumeRow(form.resume?.name, form.resume?.sizeBytes, onPick = { picker.pickDocument() }, onClear = viewModel::onResumeCleared)
+            Field("Resume / Document (optional)", error = resumeError, hint = "PDF, DOC or DOCX · max 5 MB") {
+                ResumeRow(
+                    form.resume?.name, form.resume?.sizeBytes,
+                    onPick = { resumeError = null; picker.pickDocument() },
+                    onClear = { resumeError = null; viewModel.onResumeCleared() },
+                )
             }
 
             Spacer(Modifier.height(8.dp))
